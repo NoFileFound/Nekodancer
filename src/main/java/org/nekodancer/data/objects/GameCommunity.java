@@ -22,7 +22,7 @@ public enum GameCommunity {
     AR(15),
     PH(16),
     LT(17),
-    JP(18),
+    JA(18),
     CH(19),
     FI(20),
     CZ(21),

@@ -35,9 +35,9 @@ public final class PacketSendNekoPlayerList extends PSSendPacket {
             packet.writeBoolean(info.isDead);
             packet.writeByte(info.playerFurId);
             packet.writeByte(info.shopItemList.size());
-            for (var shopItem : info.shopItemList) {
-                packet.writeByte(shopItem.getItemCategory());
-                packet.writeShort((short) shopItem.getItemId());
+            for (var shopItem : info.shopItemList.entrySet()) {
+                packet.writeByte(shopItem.getKey().ordinal());
+                packet.writeShort(shopItem.getValue().shortValue());
             }
         }
 

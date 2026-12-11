@@ -7,8 +7,15 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import org.nekodancer.data.objects.RoomPlayerInfo;
+import org.nekodancer.database.data.MusicData;
 import org.nekodancer.modules.ModuleLua;
+import org.nekodancer.packets.send.neko.PacketSendNekoRoomScoreboard;
+import org.nekodancer.packets.send.neko.PacketSendNekoRoundResults;
+import org.nekodancer.packets.send.neko.PacketSendNekoSushiRewardDisplay;
+import org.nekodancer.packets.send.room.PacketSendRoomRoundTime;
 import org.psframework.network.PSSendPacket;
+import org.psframework.utils.PSRandom;
+import org.psframework.utils.PSTimer;
 
 // Packets
 import org.nekodancer.packets.send.chat.PacketSendChatMessage;
@@ -20,7 +27,6 @@ import org.nekodancer.packets.send.neko.PacketSendNekoPlayerRemove;
 import org.nekodancer.packets.send.room.PacketSendRoomEnter;
 import org.nekodancer.packets.send.room.PacketSendRoomServerType;
 import org.nekodancer.packets.send.room.PacketSendRoomType;
-import org.psframework.utils.PSTimer;
 
 public final class GameRoom {
     private final GameServer server;
@@ -31,7 +37,11 @@ public final class GameRoom {
     private final Map<String, GamePlayer> players;
     private final ModuleLua parseLua;
     private final PSTimer startTimerLeft;
+    private final PSTimer changeMapTimer;
     private boolean isCurrentlyPlay;
+    private int waitingRoomMapCode;
+    private int mapCode;
+    private int roundTime;
     public int maximumPlayers;
     public int lastMusicId;
     public String roomPassword;
@@ -50,12 +60,16 @@ public final class GameRoom {
         this.roomAuthor = roomAuthor;
         this.players = new ConcurrentHashMap<>();
         this.roomPassword = "";
+        this.waitingRoomMapCode = PSRandom.nextInt(7, 12);
+        this.mapCode = -1;
+        this.roundTime = -1;
 
         // Instances
         this.parseLua = new ModuleLua(this.server, this);
 
         // Timers
         this.startTimerLeft = new PSTimer(this.server.getScheduler());
+        this.changeMapTimer = new PSTimer(this.server.getScheduler());
         this.sendChangeMap();
     }
 
@@ -72,6 +86,8 @@ public final class GameRoom {
         player.broadcastPacket(new PacketSendRoomEnter(true, this.roomName, this.roomCommunity));
         this.sendInitPlayerRound(player);
         this.broadcastPacket(player, new PacketSendNekoNewPlayer(player.getPlayerRoomInfo()));
+        this.broadcastPacket(player, new PacketSendNekoRoundResults(this.getPlayerRoomInfos()));
+        this.broadcastPacket(player, new PacketSendNekoRoomScoreboard(this.getPlayerRoomInfos()));
         this.parseLua.handleEventNewPlayer(player);
     }
 
@@ -87,6 +103,7 @@ public final class GameRoom {
         this.parseLua.handleEventLeavePlayer(player);
         if (this.players.isEmpty()) {
             this.startTimerLeft.cancelTask(false);
+            this.changeMapTimer.cancelTask(false);
             this.parseLua.sendRoomDestruction();
             this.server.getRooms().remove(this.roomFullName, this);
         }
@@ -113,6 +130,14 @@ public final class GameRoom {
                 player.broadcastPacket(packet);
             }
         }
+    }
+
+    /**
+     * Gets the distinct player count.
+     * @return The total players that have different ip addresses.
+     */
+    public int getDistinctPlayerCount() {
+        return (int) this.players.values().stream().map(GamePlayer::getIpAddress).distinct().count();
     }
 
     /**
@@ -188,6 +213,7 @@ public final class GameRoom {
      */
     public void sendChangeMap() {
         this.startTimerLeft.cancelTask(false);
+        this.changeMapTimer.cancelTask(false);
         this.isCurrentlyPlay = false;
         this.lastMusicId = -1;
         this.players.values().forEach(this::sendResetPlayerRound);
@@ -228,8 +254,11 @@ public final class GameRoom {
      */
     public void sendInitPlayerRound(GamePlayer player) {
         player.canSelectMusic = this.getHighScore().equals(player);
-        player.broadcastPacket(new PacketSendNekoMap(4, false));
+        player.broadcastPacket(new PacketSendNekoMap(0, this.waitingRoomMapCode, true));
         player.broadcastPacket(new PacketSendNekoPlayerList(this.getPlayerRoomInfos()));
+        player.broadcastPacket(new PacketSendNekoRoundResults(this.getPlayerRoomInfos()));
+        player.broadcastPacket(new PacketSendNekoRoomScoreboard(this.getPlayerRoomInfos()));
+        player.broadcastPacket(new PacketSendNekoSushiRewardDisplay(true));
     }
 
     /**
@@ -245,12 +274,35 @@ public final class GameRoom {
     /**
      * Initializes the room for starting the music.
      */
-    public void sendInitRoomMusic() {
-        for (GamePlayer player : this.players.values())
-            player.broadcastPacket(new PacketSendNekoPlayerInitialize("", "", "", 0));
-
-        this.startTimerLeft.schedule(() -> this.isCurrentlyPlay = true, 15, TimeUnit.SECONDS);
+    public void sendInitRoomMusic(MusicData musicData, GamePlayer requester) {
+        this.lastMusicId = musicData.getId();
+        this.isCurrentlyPlay = true;
+        this.mapCode = PSRandom.nextInt(1, 6);
+        this.setRoundTime((int)musicData.getDuration());
+        this.broadcastPacket(new PacketSendNekoSushiRewardDisplay(false));
+        for (GamePlayer player : this.players.values()) {
+            player.broadcastPacket(new PacketSendNekoPlayerInitialize(requester.getPlayerName(), musicData.getTitle(), musicData.getUrl(), 0, false, List.of()));
+            player.broadcastPacket(new PacketSendNekoMap(musicData.getDuration(), this.mapCode, false));
+        }
     }
+
+    /**
+     * Stops the gameplay when the music ends.
+     */
+    public void sendStopRoomMusic() {
+        this.broadcastPacket(new PacketSendNekoRoundResults(this.getPlayerRoomInfos()));
+    }
+
+    /**
+     * Changes the round time.
+     * @param time The round time to set.
+     */
+    public void setRoundTime(int time) {
+        this.roundTime = time;
+        this.changeMapTimer.schedule(this::sendChangeMap, time + 1, TimeUnit.SECONDS);
+        this.players.values().forEach(client -> client.broadcastPacket(new PacketSendRoomRoundTime((short) (time + 1))));
+    }
+
 
     /**
      * Retrieves the player with the highest score in the room.

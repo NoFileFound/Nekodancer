@@ -11,19 +11,19 @@ import org.psframework.utils.PSByteArray;
 
 public final class PacketSendNekoPlayerPersonalMusicPlaylist extends PSSendPacket {
     private final List<PlayerEntity.MusicInfo> personalMusicPlaylist;
-    private final boolean canSelectMusic;
+    private final boolean isMusicAvailable;
     private final int lastMusicId;
 
     /**
      * Creates a new send packet of SEND_NEKO_PLAYER_PERSONAL_MUSIC_PLAYLIST.
      * @param personalMusicPlaylist The player's personal music playlist.
-     * @param canSelectMusic Can the player select a music for the next round.
+     * @param isMusicAvailable Is the music available.
      * @param lastMusicId The last's music id.
      */
-    public PacketSendNekoPlayerPersonalMusicPlaylist(List<PlayerEntity.MusicInfo> personalMusicPlaylist, boolean canSelectMusic, int lastMusicId) {
+    public PacketSendNekoPlayerPersonalMusicPlaylist(List<PlayerEntity.MusicInfo> personalMusicPlaylist, boolean isMusicAvailable, int lastMusicId) {
         super(PacketOpcodes.SEND_NEKO_PLAYER_PERSONAL_MUSIC_PLAYLIST);
         this.personalMusicPlaylist = personalMusicPlaylist;
-        this.canSelectMusic = canSelectMusic;
+        this.isMusicAvailable = isMusicAvailable;
         this.lastMusicId = lastMusicId;
     }
 
@@ -32,10 +32,10 @@ public final class PacketSendNekoPlayerPersonalMusicPlaylist extends PSSendPacke
         NetByteArray packet = new NetByteArray();
         packet.writeByte(this.personalMusicPlaylist.size());
         for (var info : this.personalMusicPlaylist) {
-            packet.writeBoolean(this.canSelectMusic);
+            packet.writeBoolean(this.isMusicAvailable);
             packet.writeInt(info.getMusicId());
             packet.writeUTF(info.getMusicTitle(), true);
-            if (this.canSelectMusic) {
+            if (this.isMusicAvailable) {
                 packet.writeUTF(info.getMusicBackgroundImage(), true);
                 packet.writeBoolean(info.getMusicId() == this.lastMusicId);
             }

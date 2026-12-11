@@ -2,7 +2,10 @@ package org.nekodancer;
 
 // Imports
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.nekodancer.data.objects.GameCommunity;
@@ -30,14 +33,18 @@ public final class GamePlayer {
     private final ModuleTribulle parseTribulle;
     private final PSTimer chatMessageTimer;
     private final List<String> invitedTribeHouses;
+    private final Map<String, Set<String>> voteBans;
     private final int playerId;
     private final boolean isGuest;
     private final long loginTime;
-    private final String playerCommunity;
     private GameRoom playerRoom;
     private String roomName;
     private String lastRoomName;
+    private String playerCommunity;
     public List<String> modopwetSubscribedCommunities;
+    public int lastPingPayload;
+    public long lastPingTimeStart;
+    public long lastPingTimeEnd;
     public int playerScore;
     public int positionX;
     public int positionY;
@@ -77,6 +84,7 @@ public final class GamePlayer {
         this.playerCommunity = this.session.getCurrentCommunity().toUpperCase();
         this.loginTime = Utils.getUnixTime();
         this.invitedTribeHouses = new ArrayList<>();
+        this.voteBans = new HashMap<>();
         this.modopwetSubscribedCommunities = new ArrayList<>();
         this.modopwetCurrentCommunity = "ALL";
         this.lastChatMessage = "";
@@ -228,7 +236,8 @@ public final class GamePlayer {
                 this.playerScore,
                 this.isDead,
                 this.playerData.currentCatFurId,
-                this.playerData.getShopItems()
+                this.playerData.getEquippedShopItems(),
+                0
         );
     }
 
@@ -270,6 +279,14 @@ public final class GamePlayer {
      */
     public List<String> getInvitedTribeHouses() {
         return this.invitedTribeHouses;
+    }
+
+    /**
+     * Gets the player's voted bans against him.
+     * @return The player's voted bans.
+     */
+    public Map<String, Set<String>> getVoteBans() {
+        return this.voteBans;
     }
 
     /**
@@ -352,6 +369,7 @@ public final class GamePlayer {
             privileges.add(13);
 
         this.broadcastPacket(new PacketSendPlayerIdentity(this.getGlobalId(), this.getPlayerName(), this.playerData.playedTime, GameCommunity.fromCode(this.playerCommunity), this.getSessionId(), !this.isGuest, privileges, this.playerData.hasPublicAuthorization));
+        this.server.getMaximumPlayerCount().add(this.getPlayerName());
         this.server.getParseModopwet().handlePlayerConnect(this);
         this.sendEnterRoom(roomName, "");
         this.parseTribulle.sendTribulleInitialization();
@@ -368,6 +386,10 @@ public final class GamePlayer {
 
         roomName = Utils.formatRoomName(roomName, this.playerCommunity, !this.playerData.getStaffRoles().isEmpty());
         if (this.roomName.equals(roomName))
+            return;
+
+        var restrictionTimer = this.server.getTempRestrictedRoomTimer(this.getPlayerName(), roomName);
+        if (restrictionTimer != null && restrictionTimer.getRemainingTime() > 0)
             return;
 
         this.roomName = roomName;
@@ -429,6 +451,14 @@ public final class GamePlayer {
 
         roomInstance.addPlayer(this);
         this.server.getParseModopwet().handlePlayerChangeRoom(this);
+    }
+
+    /**
+     * Sets the player's community.
+     * @param playerCommunity The player's community to set.
+     */
+    public void setPlayerCommunity(String playerCommunity) {
+        this.playerCommunity = playerCommunity;
     }
 
     /**

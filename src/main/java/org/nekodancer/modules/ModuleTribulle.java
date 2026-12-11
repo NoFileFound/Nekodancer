@@ -9,6 +9,9 @@ import java.util.Date;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
+import org.psframework.network.PSSendPacket;
+import org.psframework.network.PSSendPacketException;
+import org.psframework.utils.PSByteArray;
 import org.nekodancer.GamePlayer;
 import org.nekodancer.GameServer;
 import org.nekodancer.data.objects.GameCommunity;
@@ -23,9 +26,6 @@ import org.nekodancer.network.NetByteArray;
 import org.nekodancer.packets.PacketOpcodes;
 import org.nekodancer.packets.PacketTribulleOpcodes;
 import org.nekodancer.utils.Utils;
-import org.psframework.network.PSSendPacket;
-import org.psframework.network.PSSendPacketException;
-import org.psframework.utils.PSByteArray;
 
 // Packets
 import org.nekodancer.packets.send.chat.PacketSendStaffChatMessage;
@@ -171,7 +171,7 @@ public final class ModuleTribulle extends ModulePlayer {
                 this.sendTribeHistory(tribulleId, psData.readInt(), psData.readInt());
                 break;
             default:
-                this.server.getLogger().debug(String.format("[PacketHandler] [%s] Unhandled tribulle packet: %s", this.player.getIpAddress(), tribulleCode));
+                this.server.getLogger().debug(String.format("[PacketHandler] [%s] Unhandled tribulle packet: %s", player.getIpAddress(), tribulleCode));
                 break;
         }
     }

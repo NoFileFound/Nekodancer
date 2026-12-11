@@ -1,8 +1,7 @@
 package org.nekodancer.data.objects;
 
 // Imports
-import java.util.List;
-import org.nekodancer.database.data.PlayerEntity;
+import java.util.Map;
 
 public final class RoomPlayerInfo {
     public String playerName;
@@ -12,7 +11,7 @@ public final class RoomPlayerInfo {
     public int playerScore;
     public boolean isDead;
     public int playerFurId;
-    public List<PlayerEntity.ShopItem> shopItemList;
+    public Map<ShopItemType, Integer> shopItemList;
     public int noMissRate;
     public int totalMisses;
 
@@ -28,7 +27,7 @@ public final class RoomPlayerInfo {
      * @param shopItemList The player's equipped shop items.
      * @param noMissRate The player's perfect percentage.
      */
-    public RoomPlayerInfo(String playerName, int sessionId, int positionX, int positionY, int playerScore, boolean isDead, int playerFurId, List<PlayerEntity.ShopItem> shopItemList) {
+    public RoomPlayerInfo(String playerName, int sessionId, int positionX, int positionY, int playerScore, boolean isDead, int playerFurId, Map<ShopItemType, Integer> shopItemList, int noMissRate) {
         this.playerName = playerName;
         this.sessionId = sessionId;
         this.positionX = positionX;

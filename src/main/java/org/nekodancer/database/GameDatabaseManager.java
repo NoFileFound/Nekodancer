@@ -180,4 +180,24 @@ public interface GameDatabaseManager {
      * @param ipTempBanEntry The ip temp ban's data.
      */
     void saveIpTempBan(IpTempBanEntry ipTempBanEntry);
+
+    /**
+     * Gets the music's information by id.
+     * @param musicId The music's id.
+     * @return The music's data if exist or else [code @null]
+     */
+    MusicData getMusicDataById(String musicId);
+
+    /**
+     * Saves the music data.
+     * @param musicData The music's data.
+     */
+    void saveMusicData(MusicData musicData);
+
+    /**
+     * Gets the music's information by internal id.
+     * @param musicId The music's internal id.
+     * @return The music's data if exist or else null.
+     */
+    MusicData getMusicDataByInternalId(int musicId);
 }

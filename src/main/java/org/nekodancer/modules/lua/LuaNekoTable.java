@@ -30,6 +30,8 @@ public final class LuaNekoTable extends TwoArgFunction {
         table.get("system").set("bindKeyboard", new LuaBindKeyboard(this.room));
         table.get("system").set("bindMouse", new LuaBindMouse(this.room));
         table.get("system").set("disableChatCommandDisplay", new LuaDisableChatCommandDisplay(this.room));
+        table.get("system").set("newTimer", new LuaNewTimer(this.room));
+        table.get("system").set("removeTimer", new LuaRemoveTimer(this.room));
         return table;
     }
 }

@@ -380,4 +380,33 @@ public final class MongoGameDatabaseManager implements GameDatabaseManager {
     public void saveIpTempBan(IpTempBanEntry ipTempBanEntry) {
         this.datastore.save(ipTempBanEntry);
     }
+
+    /**
+     * Gets the music's information by id.
+     * @param musicId The music's id.
+     * @return The music's data if exist or else null.
+     */
+    @Override
+    public MusicData getMusicDataById(String musicId) {
+        return this.datastore.find(MusicData.class).filter(Filters.eq("youtubeId", musicId)).first();
+    }
+
+    /**
+     * Saves the music data.
+     * @param musicData The music's data.
+     */
+    @Override
+    public void saveMusicData(MusicData musicData) {
+        this.datastore.save(musicData);
+    }
+
+    /**
+     * Gets the music's information by id.
+     * @param musicId The music's id.
+     * @return The music's data if exist or else null.
+     */
+    @Override
+    public MusicData getMusicDataByInternalId(int musicId) {
+        return this.datastore.find(MusicData.class).filter(Filters.eq("id", musicId)).first();
+    }
 }

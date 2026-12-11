@@ -5,8 +5,11 @@ import dev.morphia.annotations.Embedded;
 import dev.morphia.annotations.Entity;
 import dev.morphia.annotations.Id;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.nekodancer.data.objects.PlayerGender;
+import org.nekodancer.data.objects.ShopItemType;
 import org.nekodancer.data.objects.StaffRoleType;
 import org.nekodancer.utils.Utils;
 
@@ -32,7 +35,9 @@ public class PlayerEntity {
     public int cafeReputation;
     public int currentCatFurId;
     private List<MusicInfo> personalMusicPlaylist;
-    private List<ShopItem> shopItems;
+    private Map<ShopItemType, List<Integer>> shopItems;
+    private List<Integer> shopCatFurs;
+    private Map<ShopItemType, Integer> equippedShopItems;
 
     /**
      * Creates a new player entity.
@@ -44,7 +49,9 @@ public class PlayerEntity {
         this.ignoredList = new ArrayList<>();
         this.tribeRank = new TribeEntry.TribeRank();
         this.personalMusicPlaylist = new ArrayList<>();
-        this.shopItems = new ArrayList<>();
+        this.shopItems = new HashMap<>();
+        this.equippedShopItems = new HashMap<>();
+        this.shopCatFurs = new ArrayList<>();
     }
 
     /**
@@ -65,18 +72,12 @@ public class PlayerEntity {
         this.soulmate = "";
         this.tribeName = "";
         this.currentCatFurId = 1;
-
-        // [0, 1] - head
-        // 3 - t-shirt
-        // 7 - pants
-        // 9 - shoes
-        // 10 - eyes
-
-        this.shopItems.add(new ShopItem(0, 3003)); // HEAD
-        this.shopItems.add(new ShopItem(1, 3003)); // HEAD
-        this.shopItems.add(new ShopItem(3, 13)); // T-SHIRT
-        this.shopItems.add(new ShopItem(10, 1014)); // EYES
-        this.shopItems.add(new ShopItem(18, 6000)); // SKIRT
+        this.shopItems.put(ShopItemType.PANTS, List.of(4));
+        this.shopItems.put(ShopItemType.T_SHIRT, List.of(1));
+        this.shopItems.put(ShopItemType.EYES, List.of(1000));
+        this.equippedShopItems.put(ShopItemType.PANTS, 4);
+        this.equippedShopItems.put(ShopItemType.T_SHIRT, 1);
+        this.equippedShopItems.put(ShopItemType.EYES, 1000);
     }
 
     /**
@@ -120,11 +121,27 @@ public class PlayerEntity {
     }
 
     /**
+     * Gets the player's shop cat furs.
+     * @return The player's shop cat furs.
+     */
+    public List<Integer> getShopCatFurs() {
+        return this.shopCatFurs;
+    }
+
+    /**
      * Gets the player's shop items.
      * @return The player's shop items.
      */
-    public List<ShopItem> getShopItems() {
+    public Map<ShopItemType, List<Integer>> getShopItems() {
         return this.shopItems;
+    }
+
+    /**
+     * Gets the player's equipped shop items.
+     * @return The player's equipped shop items.
+     */
+    public Map<ShopItemType, Integer> getEquippedShopItems() {
+        return this.equippedShopItems;
     }
 
     /**
@@ -212,49 +229,6 @@ public class PlayerEntity {
          */
         public String getYoutubeVideoId() {
             return this.ytId;
-        }
-    }
-
-    /**
-     * Creates a new shop item.
-     */
-    @Embedded
-    public static class ShopItem {
-        private int itemCategory;
-        private int itemId;
-
-        /**
-         * Creates a new shop item.
-         */
-        public ShopItem() {
-            // Required by Morphia.
-        }
-
-        /**
-         * Creates a new shop item.
-         * @param itemCategory The item's category.
-         * @param itemId The item's id.
-         */
-        public ShopItem(int itemCategory, int itemId) {
-            this();
-            this.itemCategory = itemCategory;
-            this.itemId = itemId;
-        }
-
-        /**
-         * Gets the item's id.
-         * @return The item's id.
-         */
-        public int getItemId() {
-            return this.itemId;
-        }
-
-        /**
-         * Gets the item's category.
-         * @return The item's category.
-         */
-        public int getItemCategory() {
-            return this.itemCategory;
         }
     }
 }

@@ -12,8 +12,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -35,6 +37,7 @@ import org.nekodancer.database.data.PlayerEntity;
 import org.nekodancer.database.data.SanctionEntry;
 import org.nekodancer.modules.ModuleCafe;
 import org.nekodancer.modules.ModuleModopwet;
+import org.nekodancer.modules.ModuleShop;
 import org.nekodancer.network.NetDecoder;
 import org.nekodancer.network.NetHandler;
 import org.nekodancer.network.NetSession;
@@ -54,6 +57,7 @@ import org.psframework.utils.PSTimer;
 import org.nekodancer.packets.send.chat.PacketSendServerMessage;
 import org.nekodancer.packets.send.chat.PacketSendStaffChatMessage;
 import org.nekodancer.packets.send.informations.PacketSendTranslatedMessage;
+import org.nekodancer.packets.send.informations.PacketSendServerRestart;
 
 public final class GameServer extends PSGameServer {
     private static final char[] FILTER_CHARS = "!@#$%&*?".toCharArray();
@@ -66,9 +70,11 @@ public final class GameServer extends PSGameServer {
     private final PlayerQueue playerQueue;
     private final ModuleCafe parseCafe;
     private final ModuleModopwet parseModopwet;
+    private final ModuleShop parseShop;
     private final Pattern chatFilterPattern;
     private final Map<ChannelId, NetSession> clientSessions;
     private final Map<String, PSTimer> accountCreationTimer;
+    private final Map<String, Map<String, PSTimer>> tempRestrictedRoomsTimer;
     private final Map<String, PSTimer> marriageTimers;
     private final Map<String, List<String>> chats;
     private final Map<String, Map<String, Deque<String[]>>> chatMessages;
@@ -76,8 +82,10 @@ public final class GameServer extends PSGameServer {
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
     private final Map<String, GamePlayer> players;
     private final Map<String, GameRoom> rooms;
+    private final Set<String> maximumPlayerCount;
     private GameDatabaseManager databaseManager;
     private PSGeoIP geoIP;
+    private PSTimer rebootTimer;
 
     /**
      * Creates a new game server.
@@ -101,14 +109,18 @@ public final class GameServer extends PSGameServer {
         this.whisperMessages = new HashMap<>();
         this.playerQueue = new PlayerQueue(this.nekodancerConfig.getGameConfig().getMaxPlayers());
         this.chatFilterPattern = Pattern.compile("(?iu)(" + this.nekodancerConfig.getGameConfig().getChatFilter().stream().map(word -> word.codePoints().mapToObj(cp -> Pattern.quote(new String(Character.toChars(cp)))).collect(Collectors.joining("[\\p{P}\\p{S}]*"))).collect(Collectors.joining("|")) + ")");
+        this.maximumPlayerCount = new HashSet<>();
 
         // Instances
         this.commandManager = new CommandLoader(this);
         this.parseCafe = new ModuleCafe(this);
         this.parseModopwet = new ModuleModopwet(this);
+        this.parseShop = new ModuleShop(this);
 
         // Timers
+        this.rebootTimer = new PSTimer(this.getScheduler());
         this.accountCreationTimer = new HashMap<>();
+        this.tempRestrictedRoomsTimer = new HashMap<>();
         this.marriageTimers = new ConcurrentHashMap<>();
     }
 
@@ -155,7 +167,6 @@ public final class GameServer extends PSGameServer {
 
         // saves the modopwet reports.
         this.parseModopwet.saveDatabase();
-        this.database.disconnect();
     }
 
     /**
@@ -301,6 +312,14 @@ public final class GameServer extends PSGameServer {
     }
 
     /**
+     * Gets the maximumPlayerCount.
+     * @return The maximumPlayerCount.
+     */
+    public Set<String> getMaximumPlayerCount() {
+        return this.maximumPlayerCount;
+    }
+
+    /**
      * Gets the marriage timer based on the player.
      * @param username The player.
      * @return The player's marriage timer.
@@ -315,6 +334,14 @@ public final class GameServer extends PSGameServer {
      */
     public ModuleModopwet getParseModopwet() {
         return this.parseModopwet;
+    }
+
+    /**
+     * Gets the shop's instance.
+     * @return The shop's instance.
+     */
+    public ModuleShop getParseShop() {
+        return this.parseShop;
     }
 
     /**
@@ -419,6 +446,16 @@ public final class GameServer extends PSGameServer {
      */
     public ScheduledExecutorService getScheduler() {
         return this.scheduler;
+    }
+
+    /**
+     * Gets the restricted room timer based on the player.
+     * @param username The player.
+     * @param roomName The room's name.
+     * @return The player's temp restricted room timer.
+     */
+    public PSTimer getTempRestrictedRoomTimer(String username, String roomName) {
+        return this.tempRestrictedRoomsTimer.computeIfAbsent(username, _ -> new ConcurrentHashMap<>()).put(roomName, new PSTimer(this.scheduler, 1, TimeUnit.HOURS));
     }
 
     /**
@@ -674,6 +711,21 @@ public final class GameServer extends PSGameServer {
 
             player.broadcastPacket(new PacketSendStaffChatMessage(channelId, playerName, channelMessage));
         }
+    }
+
+    /**
+     * Sends restart message in every player.
+     */
+    public synchronized void sendServerRestart(int sec) {
+        if (sec <= 0) {
+            this.stop();
+        }
+
+        this.rebootTimer = new PSTimer(this.getScheduler());
+        for (GamePlayer player : this.players.values())
+            player.broadcastPacket(new PacketSendServerRestart(sec >= 120 ? 120 : sec >= 60 ? 60 : sec >= 30 ? 30 : sec >= 20 ? 20 : Math.min(sec, 10)));
+
+        this.rebootTimer.schedule(() -> this.sendServerRestart(sec >= 120 ? sec - 60 : sec >= 60 ? sec - 30 : sec >= 30 ? sec - 10 : sec >= 20 ? sec - 10 : sec - 1), sec >= 120 ? 60 : sec >= 60 ? 30 : sec >= 30 ? 10 : sec >= 20 ? 10 : 1, TimeUnit.SECONDS);
     }
 
     /**

@@ -2,6 +2,7 @@ package org.nekodancer.packets;
 
 public final class PacketOpcodes {
     public static final int SEND_ROOM_ENTER = 1301;
+    public static final int SEND_ROOM_ROUND_TIME = 1302;
     public static final int RECV_ENTER_ROOM = 1318;
     public static final int RECV_ROOM_PASSWORD_REQUEST = 1319;
     public static final int SEND_ROOM_PASSWORD_POPUP = 1319;
@@ -51,11 +52,14 @@ public final class PacketOpcodes {
     public static final int RECV_HANDSHAKE = 7169;
     public static final int RECV_GAME_ERROR_LOG = 7172;
     public static final int SEND_TRANSLATED_MESSAGE = 7173;
+    public static final int RECV_PONG = 7174;
+    public static final int SEND_PING = 7174;
     public static final int RECV_SYSTEM_INFORMATION = 7185;
     public static final int SEND_LOG_MESSAGE = 7214;
     public static final int RECV_TAB_COMMAND = 7216;
     public static final int SEND_REQUEST_INFO = 7218;
     public static final int SEND_LOGIN_QUEUE_POSITION = 7229;
+    public static final int SEND_SERVER_RESTART = 7256;
     public static final int RECV_EXECUTE_LUA_SCRIPT = 7425;
     public static final int SEND_INITIALIZE_LUA_ROOM = 7425;
     public static final int RECV_LUA_BIND_KEYBOARD = 7426;
@@ -90,6 +94,7 @@ public final class PacketOpcodes {
     public static final int RECV_NEKO_PLAYER_MOVE = 26372;
     public static final int SEND_NEKO_PLAYER_MOVE = 26372;
     public static final int SEND_NEKO_MAP = 26373;
+    public static final int RECV_NEKO_SYNCHRONIZE_MUSIC = 26373;
     public static final int SEND_NEKO_ROOM_SCOREBOARD = 26374;
     public static final int SEND_NEKO_PLAYER_SCORE_UPDATE = 26375;
     public static final int SEND_NEKO_PLAYER_DEATH = 26378;
@@ -107,6 +112,7 @@ public final class PacketOpcodes {
     public static final int SEND_NEKO_PLAYER_REMOVE = 26420;
     public static final int RECV_NEKO_OPEN_SHOP = 26428;
     public static final int SEND_NEKO_OPEN_SHOP = 26428;
+    public static final int RECV_NEKO_SHOP_PURCHASE_ITEM = 26429;
     public static final int SEND_CAFE_BAD_REPUTATION_SCORE = 36875;
     public static final int RECV_CAFE_REPORT_POST = 38148;
     public static final int RECV_CAFE_OPEN_RULES = 38149;

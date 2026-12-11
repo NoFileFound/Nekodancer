@@ -20,11 +20,10 @@ public final class PacketRecvNekoPlayerDeleteMusicFromPersonalMusicPlaylist exte
     public void handle(GameServer gameServer, NetSession client, NetByteArray psHeader, NetByteArray psData) throws PSReceivePacketException {
         int musicId = psData.readInt();
         GamePlayer player = client.getPlayer();
-
         if (musicId == player.getPlayerRoom().lastMusicId)
             return;
 
         player.getPlayerData().getPersonalMusicPlaylist().removeIf(music -> music.getMusicId() == musicId);
-        player.broadcastPacket(new PacketSendNekoPlayerPersonalMusicPlaylist(player.getPlayerData().getPersonalMusicPlaylist(), player.canSelectMusic, player.getPlayerRoom().lastMusicId));
+        player.broadcastPacket(new PacketSendNekoPlayerPersonalMusicPlaylist(player.getPlayerData().getPersonalMusicPlaylist(), true, player.getPlayerRoom().lastMusicId));
     }
 }

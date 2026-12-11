@@ -19,6 +19,6 @@ public final class PacketRecvNekoPlayerPersonalMusicPlaylist extends PSReceivePa
     @Override
     public void handle(GameServer gameServer, NetSession client, NetByteArray psHeader, NetByteArray psData) throws PSReceivePacketException {
         GamePlayer player = client.getPlayer();
-        player.broadcastPacket(new PacketSendNekoPlayerPersonalMusicPlaylist(player.getPlayerData().getPersonalMusicPlaylist(), player.canSelectMusic, player.getPlayerRoom().lastMusicId));
+        player.broadcastPacket(new PacketSendNekoPlayerPersonalMusicPlaylist(player.getPlayerData().getPersonalMusicPlaylist(), true, player.getPlayerRoom().lastMusicId));
     }
 }

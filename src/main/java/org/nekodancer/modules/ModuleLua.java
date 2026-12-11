@@ -9,8 +9,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.luaj.vm2.Globals;
 import org.luaj.vm2.LuaError;
+import org.luaj.vm2.LuaFunction;
 import org.luaj.vm2.LuaInteger;
 import org.luaj.vm2.LuaTable;
 import org.luaj.vm2.LuaValue;
@@ -18,18 +21,19 @@ import org.luaj.vm2.Varargs;
 import org.luaj.vm2.lib.DebugLib;
 import org.luaj.vm2.lib.VarArgFunction;
 import org.luaj.vm2.lib.jse.JsePlatform;
-import org.nekodancer.modules.lua.LuaNekoTable;
 import org.psframework.utils.PSTimer;
 import org.nekodancer.GamePlayer;
 import org.nekodancer.GameRoom;
 import org.nekodancer.GameServer;
 import org.nekodancer.modules.impl.ModuleRoom;
+import org.nekodancer.modules.lua.LuaNekoTable;
+import org.nekodancer.modules.lua.debug.LuaTraceback;
 
 // Packets
-import org.nekodancer.modules.lua.debug.LuaTraceback;
 import org.nekodancer.packets.send.lua.*;
 
 public final class ModuleLua extends ModuleRoom {
+    private final AtomicInteger luaTimerId = new AtomicInteger();
     private final ExecutorService luaExecutor;
     private final Map<Integer, PSTimer> luaTimers;
     private final List<String> disableChatCommandListDisplay;
@@ -37,11 +41,11 @@ public final class ModuleLua extends ModuleRoom {
     private volatile Globals luaGlobal;
     private volatile LuaValue luaDebug;
     private volatile GamePlayer luaAdmin;
+    public boolean isDisabledEventLog;
     private volatile boolean isRunningLua;
     private volatile boolean isInitializingLua;
     private volatile boolean isDestroyed;
     private volatile long luaGeneration;
-    public boolean isDisabledEventLog;
 
     /**
      * Creates a lua module.
@@ -54,6 +58,7 @@ public final class ModuleLua extends ModuleRoom {
         this.luaTimers = new ConcurrentHashMap<>();
         this.disableChatCommandListDisplay = new ArrayList<>();
         this.pendentEvents = new ArrayList<>();
+        this.isDisabledEventLog = true;
     }
 
     /**
@@ -62,6 +67,17 @@ public final class ModuleLua extends ModuleRoom {
      */
     public boolean getIsRunningLua() {
         return this.isRunningLua;
+    }
+
+    /**
+     * Gets the lua admin's nickname.
+     * @return THe lua admin's nickname.
+     */
+    public String getLuaAdminName() {
+        if (this.luaAdmin == null)
+            return "";
+
+        return this.luaAdmin.getPlayerName();
     }
 
     /**
@@ -309,6 +325,14 @@ public final class ModuleLua extends ModuleRoom {
     }
 
     /**
+     * Updates the player's info in the lua room.
+     * @param player The player's info.
+     */
+    public void sendLuaUpdatePlayerInfo(GamePlayer player) {
+        this.sendLuaUpdatePlayerInfo(player, true);
+    }
+
+    /**
      * Calls the given event.
      * @param eventName The event's name.
      * @param args The event's arguments.
@@ -421,5 +445,106 @@ public final class ModuleLua extends ModuleRoom {
             table.set("tribeName", LuaValue.valueOf(player.getPlayerData().tribeName));
             playerList.set(playerName, table);
         } catch (LuaError ignored) {}
+    }
+
+    /**
+     * Creates a new lua timer.
+     * @param callback The timer's callback.
+     * @param time The timer's time.
+     * @param loop Should repeat the timer.
+     * @param callbackArgs The timer's additional arguments.
+     * @return The timer's id.
+     */
+    public int sendNewTimer(LuaFunction callback, int time, boolean loop, Varargs callbackArgs) {
+        int timerId = this.luaTimerId.incrementAndGet();
+        long generation = this.luaGeneration;
+        PSTimer timer = new PSTimer(this.server.getScheduler());
+        this.luaTimers.put(timerId, timer);
+        timer.scheduleAtFixedRate(() -> {
+            if (generation != this.luaGeneration || !this.isRunningLua || this.isDestroyed)
+            {
+                PSTimer removedTimer = this.luaTimers.remove(timerId);
+                if (removedTimer != null)
+                    removedTimer.cancelTask(false);
+
+                return;
+            }
+
+            if (!loop)
+            {
+                this.luaTimers.remove(timerId);
+                timer.cancelTask(false);
+            }
+
+            try
+            {
+                this.luaExecutor.execute(() -> {
+                    if (generation != this.luaGeneration || !this.isRunningLua || this.isDestroyed)
+                        return;
+
+                    long startTime = System.nanoTime();
+                    LuaValue debug = this.luaDebug;
+
+                    try
+                    {
+                        LuaValue hook = new VarArgFunction()
+                        {
+                            private boolean warned = false;
+                            @Override
+                            public Varargs invoke(Varargs args)
+                            {
+                                if (generation != luaGeneration || isDestroyed)
+                                    throw new LuaError("Lua script stopped.");
+
+                                long elapsedTime = (System.nanoTime() - startTime) / 1_000_000L;
+                                if (elapsedTime > 4000)
+                                    throw new LuaError("Lua destroyed : Runtime too long!");
+
+                                if (elapsedTime > 60 && !warned)
+                                {
+                                    warned = true;
+                                    sendLuaMessage("<V>[" + room.getRoomName() + "]</V> Warning: Runtime can't exceed 60 ms in 4 seconds! Currently: " + elapsedTime + " ms.");
+                                }
+
+                                return LuaValue.NONE;
+                            }
+                        };
+
+                        debug.get("sethook").invoke(LuaValue.varargsOf(new LuaValue[] {
+                                hook,
+                                LuaValue.valueOf(""),
+                                LuaValue.valueOf(1000)
+                        }));
+
+                        callback.invoke(callbackArgs);
+                    }
+                    catch (Exception error)
+                    {
+                        if (generation == this.luaGeneration && !this.isDestroyed)
+                        {
+                            this.sendLuaMessage("Runtime Error : " + error.getMessage());
+                            this.sendRoomStopScript();
+                        }
+                    }
+                    finally
+                    {
+                        if (debug != null)
+                            debug.get("sethook").call();
+                    }
+                });
+            }
+            catch (RejectedExecutionException ignored) {}
+        }, time, time, TimeUnit.MILLISECONDS);
+        return timerId;
+    }
+
+    /**
+     * Removes the lua timer.
+     * @param timerId The lua timer's id.
+     */
+    public void sendRemoveTimer(int timerId) {
+        PSTimer timer = this.luaTimers.remove(timerId);
+        if (timer != null)
+            timer.cancelTask(false);
     }
 }

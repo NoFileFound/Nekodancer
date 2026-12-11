@@ -7,16 +7,19 @@ import org.psframework.network.PSSendPacketException;
 import org.psframework.utils.PSByteArray;
 
 public class PacketSendNekoMap extends PSSendPacket {
+    private final long musicDuration;
     private final int mapId;
     private final boolean hasOverlay;
 
     /**
      * Creates a new send packet of SEND_NEKO_MAP.
+     * @param musicDuration The music's duration.
      * @param mapId The map's id.
      * @param hasOverlay Has the map an overlay.
      */
-    public PacketSendNekoMap(int mapId, boolean hasOverlay) {
+    public PacketSendNekoMap(long musicDuration, int mapId, boolean hasOverlay) {
         super(PacketOpcodes.SEND_NEKO_MAP);
+        this.musicDuration = musicDuration;
         this.mapId = mapId;
         this.hasOverlay = hasOverlay;
     }
@@ -24,7 +27,7 @@ public class PacketSendNekoMap extends PSSendPacket {
     @Override
     public PSByteArray build() throws PSSendPacketException {
         NetByteArray packet = new NetByteArray();
-        packet.writeUnsignedShort(0);
+        packet.writeUnsignedShort((int)this.musicDuration);
         packet.writeShort((short) this.mapId);
         packet.writeBoolean(this.hasOverlay);
         packet.writeShort((short) 3);
