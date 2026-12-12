@@ -27,6 +27,7 @@ public final class PacketSendNekoMusicJudgment extends PSSendPacket {
         this.okay = okay;
     }
 
+
     @Override
     public PSByteArray build() throws PSSendPacketException {
         PSByteArray packet = new PSByteArray();

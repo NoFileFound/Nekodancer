@@ -44,11 +44,10 @@ public final class PacketSendNekoPlayerInitialize extends PSSendPacket {
         packet.writeUTF(this.songUrl, true);
         packet.writeInt(this.songPosition);
         packet.writeBoolean(this.specialMode);
-        for (MusicNote note : this.notes)
-        {
+        for (MusicNote note : this.notes) {
             packet.writeInt(note.getTimeOffset());
             packet.writeByte(note.getFlags());
-            packet.writeByte(note.getLane());
+            packet.writeByte(note.getNoteType());
         }
 
         return packet;

@@ -4,6 +4,7 @@ package org.nekodancer.packets.send.neko;
 import java.util.List;
 import java.util.Map;
 import org.nekodancer.data.objects.ShopItemType;
+import org.nekodancer.modules.ModuleShop;
 import org.nekodancer.network.NetByteArray;
 import org.nekodancer.packets.PacketOpcodes;
 import org.psframework.network.PSSendPacket;
@@ -13,7 +14,7 @@ import org.psframework.utils.PSByteArray;
 public final class PacketSendNekoOpenShop extends PSSendPacket {
     private final int sushiCount;
     private final Map<ShopItemType, List<Integer>> playerShopItems;
-    private final Map<ShopItemType, List<Integer>> shopItems;
+    private final Map<ShopItemType, List<ModuleShop.ShopItem>> shopItems;
     private final Map<ShopItemType, Integer> equippedShopItems;
     private final int playerCatFurId;
     private final List<Integer> shopCatFurs;
@@ -27,7 +28,7 @@ public final class PacketSendNekoOpenShop extends PSSendPacket {
      * @param playerCatFurId The player's cat fur id.
      * @param shopCatFurs The server's shop cat furs.
      */
-    public PacketSendNekoOpenShop(int sushiCount, Map<ShopItemType, List<Integer>> playerShopItems, Map<ShopItemType, List<Integer>> shopItems, Map<ShopItemType, Integer> equippedShopItems, int playerCatFurId, List<Integer> shopCatFurs, List<Integer> ownedCatFurs) {
+    public PacketSendNekoOpenShop(int sushiCount, Map<ShopItemType, List<Integer>> playerShopItems, Map<ShopItemType, List<ModuleShop.ShopItem>> shopItems, Map<ShopItemType, Integer> equippedShopItems, int playerCatFurId, List<Integer> shopCatFurs, List<Integer> ownedCatFurs) {
         super(PacketOpcodes.SEND_NEKO_OPEN_SHOP);
         this.sushiCount = sushiCount;
         this.playerShopItems = playerShopItems;
@@ -54,18 +55,26 @@ public final class PacketSendNekoOpenShop extends PSSendPacket {
         for (var entry : this.equippedShopItems.entrySet()) {
             int category = entry.getKey().ordinal();
             int itemId = entry.getValue();
+            int globalItemId = 0;
+            for (var item : this.shopItems.getOrDefault(entry.getKey(), List.of())) {
+                if (item.itemId() == itemId) {
+                    globalItemId = item.globalItemId();
+                    break;
+                }
+            }
+
             int count = 1;
             for (var equippedEntry : this.equippedShopItems.entrySet())
-                if (equippedEntry.getKey().ordinal() != category)
+                if (equippedEntry.getKey() != entry.getKey())
                     count++;
 
-            packet.writeShort((short) itemId);
+            packet.writeShort((short) globalItemId);
             packet.writeByte(category);
             packet.writeByte(count);
             packet.writeByte(category);
             packet.writeShort((short) itemId);
             for (var equippedEntry : this.equippedShopItems.entrySet()) {
-                if (equippedEntry.getKey().ordinal() == category)
+                if (equippedEntry.getKey() == entry.getKey())
                     continue;
 
                 packet.writeByte(equippedEntry.getKey().ordinal());
@@ -79,8 +88,8 @@ public final class PacketSendNekoOpenShop extends PSSendPacket {
             int category = entry.getKey().ordinal();
             int visualCategory = category == 0 ? 1 : category == 10 ? 0 : category == 3 ? 4 : category == 7 ? 6 : category == 9 ? 7 : 2;
             List<Integer> ownedItems = this.playerShopItems.getOrDefault(entry.getKey(), List.of());
-            for (int itemId : entry.getValue()) {
-                boolean owned = ownedItems.contains(itemId);
+            for (var itemId : entry.getValue()) {
+                boolean owned = ownedItems.contains(itemId.itemId());
                 int price = owned ? 0 : 300;
                 int count = 1;
                 for (var equippedEntry : this.equippedShopItems.entrySet()) {
@@ -88,12 +97,12 @@ public final class PacketSendNekoOpenShop extends PSSendPacket {
                         count++;
                 }
 
-                packet.writeShort((short) itemId);
+                packet.writeShort((short) itemId.globalItemId());
                 packet.writeByte(visualCategory);
                 packet.writeShort((short) price);
                 packet.writeByte(count);
                 packet.writeByte(category);
-                packet.writeShort((short) itemId);
+                packet.writeShort((short) itemId.itemId());
                 for (var equippedEntry : this.equippedShopItems.entrySet()) {
                     if (equippedEntry.getKey().ordinal() == category)
                         continue;

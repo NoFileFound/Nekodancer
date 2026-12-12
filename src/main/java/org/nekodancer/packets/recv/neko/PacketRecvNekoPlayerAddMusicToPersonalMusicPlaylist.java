@@ -41,7 +41,7 @@ public final class PacketRecvNekoPlayerAddMusicToPersonalMusicPlaylist extends P
 
         List<PlayerEntity.MusicInfo> playlist = player.getPlayerData().getPersonalMusicPlaylist();
         if (playlist.stream().noneMatch(music -> music.getYoutubeVideoId().equals(ytId)))
-            playlist.add(new PlayerEntity.MusicInfo(musicData.getId(), musicData.getTitle(), "https://img.youtube.com/vi/" + ytId + "/maxresdefault.jpg", ytId));
+            playlist.add(new PlayerEntity.MusicInfo(musicData.getId(), musicData.getTitle(), "https://img.youtube.com/vi/" + ytId + "/default.jpg", ytId));
 
         player.broadcastPacket(new PacketSendNekoPlayerPersonalMusicPlaylist(player.getPlayerData().getPersonalMusicPlaylist(), true, player.getPlayerRoom().lastMusicId));
     }

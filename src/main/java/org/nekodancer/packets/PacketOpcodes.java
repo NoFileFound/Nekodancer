@@ -56,6 +56,7 @@ public final class PacketOpcodes {
     public static final int RECV_SYSTEM_INFORMATION = 7185;
     public static final int SEND_LOG_MESSAGE = 7214;
     public static final int RECV_TAB_COMMAND = 7216;
+    public static final int RECV_REQUEST_INFO = 7218;
     public static final int SEND_REQUEST_INFO = 7218;
     public static final int SEND_LOGIN_QUEUE_POSITION = 7229;
     public static final int SEND_SERVER_RESTART = 7256;

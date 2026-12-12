@@ -6,11 +6,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-
-import org.nekodancer.data.objects.MusicNote;
 import org.nekodancer.data.objects.RoomPlayerInfo;
 import org.nekodancer.database.data.MusicData;
 import org.nekodancer.modules.ModuleLua;
+import org.nekodancer.modules.ModuleMusic;
 import org.nekodancer.packets.send.neko.PacketSendNekoRoomScoreboard;
 import org.nekodancer.packets.send.neko.PacketSendNekoRoundResults;
 import org.nekodancer.packets.send.neko.PacketSendNekoSushiRewardDisplay;
@@ -299,22 +298,7 @@ public final class GameRoom {
         this.currentMusicData = musicData;
         this.broadcastPacket(new PacketSendNekoSushiRewardDisplay(false));
         this.sendChangeMap();
-
-        List<MusicNote> notes = new ArrayList<>();
-
-// timestamp (ms), flags, lane
-        notes.add(new MusicNote(100, 0x01, 0));
-        notes.add(new MusicNote(300, 0x01, 1));
-        notes.add(new MusicNote(500, 0x02, 2));
-        notes.add(new MusicNote(700, 0x02, 3));
-        notes.add(new MusicNote(900, 0x01, 2));
-        notes.add(new MusicNote(1100, 0x02, 1));
-        notes.add(new MusicNote(1300, 0x01, 0));
-        notes.add(new MusicNote(1500, 0x02, 3));
-
-        for (GamePlayer player : this.players.values())
-            player.broadcastPacket(new PacketSendNekoPlayerInitialize(requester.getPlayerName(), musicData.getTitle(), musicData.getUrl(), 0, false, notes));
-
+        this.broadcastPacket(new PacketSendNekoPlayerInitialize(requester.getPlayerName(), musicData.getTitle(), musicData.getUrl(), 0, false, ModuleMusic.decodeMusicNotes(musicData.getPayloadData())));
         this.setRoundTime((int)musicData.getDuration());
     }
 
