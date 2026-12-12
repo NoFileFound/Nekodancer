@@ -17,6 +17,7 @@ public final class PacketSendNekoOpenShop extends PSSendPacket {
     private final Map<ShopItemType, Integer> equippedShopItems;
     private final int playerCatFurId;
     private final List<Integer> shopCatFurs;
+    private final List<Integer> ownedCatFurs;
 
     /**
      * Creates a new player of SEND_NEKO_OPEN_SHOP.
@@ -26,7 +27,7 @@ public final class PacketSendNekoOpenShop extends PSSendPacket {
      * @param playerCatFurId The player's cat fur id.
      * @param shopCatFurs The server's shop cat furs.
      */
-    public PacketSendNekoOpenShop(int sushiCount, Map<ShopItemType, List<Integer>> playerShopItems, Map<ShopItemType, List<Integer>> shopItems, Map<ShopItemType, Integer> equippedShopItems, int playerCatFurId, List<Integer> shopCatFurs) {
+    public PacketSendNekoOpenShop(int sushiCount, Map<ShopItemType, List<Integer>> playerShopItems, Map<ShopItemType, List<Integer>> shopItems, Map<ShopItemType, Integer> equippedShopItems, int playerCatFurId, List<Integer> shopCatFurs, List<Integer> ownedCatFurs) {
         super(PacketOpcodes.SEND_NEKO_OPEN_SHOP);
         this.sushiCount = sushiCount;
         this.playerShopItems = playerShopItems;
@@ -34,6 +35,7 @@ public final class PacketSendNekoOpenShop extends PSSendPacket {
         this.equippedShopItems = equippedShopItems;
         this.playerCatFurId = playerCatFurId;
         this.shopCatFurs = shopCatFurs;
+        this.ownedCatFurs = ownedCatFurs;
     }
 
 
@@ -43,55 +45,53 @@ public final class PacketSendNekoOpenShop extends PSSendPacket {
         packet.writeInt(this.sushiCount);
         packet.writeByte(this.playerCatFurId);
         packet.writeByte(this.shopCatFurs.size());
-        for (var info : this.shopCatFurs) {
-            packet.writeByte(info);
-            packet.writeShort((short)300);
+        for (int furId : this.shopCatFurs) {
+            packet.writeByte(furId);
+            packet.writeShort((short) (this.ownedCatFurs.contains(furId) ? 0 : 300));
         }
 
-        packet.writeByte(this.playerShopItems.values().stream().mapToInt(List::size).sum());
-
-        for (var entry : this.playerShopItems.entrySet()) {
+        packet.writeByte(this.equippedShopItems.size());
+        for (var entry : this.equippedShopItems.entrySet()) {
             int category = entry.getKey().ordinal();
+            int itemId = entry.getValue();
+            int count = 1;
+            for (var equippedEntry : this.equippedShopItems.entrySet())
+                if (equippedEntry.getKey().ordinal() != category)
+                    count++;
 
+            packet.writeShort((short) itemId);
+            packet.writeByte(category);
+            packet.writeByte(count);
+            packet.writeByte(category);
+            packet.writeShort((short) itemId);
+            for (var equippedEntry : this.equippedShopItems.entrySet()) {
+                if (equippedEntry.getKey().ordinal() == category)
+                    continue;
+
+                packet.writeByte(equippedEntry.getKey().ordinal());
+                packet.writeShort(equippedEntry.getValue().shortValue());
+            }
+        }
+
+        int shopItemCount = this.shopItems.values().stream().mapToInt(List::size).sum();
+        packet.writeShort((short) shopItemCount);
+        for (var entry : this.shopItems.entrySet()) {
+            int category = entry.getKey().ordinal();
+            int visualCategory = category == 0 ? 1 : category == 10 ? 0 : category == 3 ? 4 : category == 7 ? 6 : category == 9 ? 7 : 2;
+            List<Integer> ownedItems = this.playerShopItems.getOrDefault(entry.getKey(), List.of());
             for (int itemId : entry.getValue()) {
+                boolean owned = ownedItems.contains(itemId);
+                int price = owned ? 0 : 300;
                 int count = 1;
-
                 for (var equippedEntry : this.equippedShopItems.entrySet()) {
                     if (equippedEntry.getKey().ordinal() != category)
                         count++;
                 }
 
                 packet.writeShort((short) itemId);
-                packet.writeByte(category);
+                packet.writeByte(visualCategory);
+                packet.writeShort((short) price);
                 packet.writeByte(count);
-
-                packet.writeByte(category);
-                packet.writeShort((short) itemId);
-
-                for (var equippedEntry : this.equippedShopItems.entrySet()) {
-                    if (equippedEntry.getKey().ordinal() == category)
-                        continue;
-
-                    packet.writeByte(equippedEntry.getKey().ordinal());
-                    packet.writeShort(equippedEntry.getValue().shortValue());
-                }
-            }
-        }
-
-        packet.writeShort((short) this.shopItems.values().stream().mapToInt(List::size).sum());
-        for (var entry : this.shopItems.entrySet()) {
-            int category = entry.getKey().ordinal();
-            for (int itemId : entry.getValue()) {
-                int cnt = 1;
-                for (var equippedEntry : this.equippedShopItems.entrySet()) {
-                    if (equippedEntry.getKey().ordinal() != category)
-                        cnt++;
-                }
-
-                packet.writeShort((short) itemId);
-                packet.writeByte(category == 0 ? 1 : category == 10 ? 0 : category == 3 ? 4 : category == 7 ? 6 : category == 9 ? 7 : 2);
-                packet.writeShort((short) 300);
-                packet.writeByte(cnt);
                 packet.writeByte(category);
                 packet.writeShort((short) itemId);
                 for (var equippedEntry : this.equippedShopItems.entrySet()) {

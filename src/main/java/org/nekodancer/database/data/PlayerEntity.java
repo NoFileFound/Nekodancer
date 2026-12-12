@@ -38,6 +38,9 @@ public class PlayerEntity {
     private Map<ShopItemType, List<Integer>> shopItems;
     private List<Integer> shopCatFurs;
     private Map<ShopItemType, Integer> equippedShopItems;
+    public int roundsCount;
+    public int roundsCompleted;
+    public int roundsCompletedPerfect;
 
     /**
      * Creates a new player entity.

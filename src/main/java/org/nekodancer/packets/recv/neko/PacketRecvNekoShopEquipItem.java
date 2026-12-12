@@ -1,7 +1,6 @@
 package org.nekodancer.packets.recv.neko;
 
 // Imports
-import org.nekodancer.GameRoom;
 import org.psframework.network.PSPacket;
 import org.psframework.network.PSReceivePacket;
 import org.psframework.network.PSReceivePacketException;
@@ -11,14 +10,10 @@ import org.nekodancer.network.NetSession;
 import org.nekodancer.packets.PacketOpcodes;
 
 @SuppressWarnings("unused")
-@PSPacket(id = PacketOpcodes.RECV_NEKO_SYNCHRONIZE_MUSIC)
-public class PacketRecvNekoSynchronizeMusic extends PSReceivePacket<GameServer, NetSession, NetByteArray> {
+@PSPacket(id = PacketOpcodes.RECV_NEKO_SHOP_EQUIP_ITEM)
+public final class PacketRecvNekoShopEquipItem extends PSReceivePacket<GameServer, NetSession, NetByteArray> {
     @Override
     public void handle(GameServer gameServer, NetSession client, NetByteArray psHeader, NetByteArray psData) throws PSReceivePacketException {
-        GameRoom room = client.getPlayer().getPlayerRoom();
-        if (!room.getIsCurrentlyPlay())
-            return;
-
-        System.out.println(psData);
+        gameServer.getParseShop().sendEquipItem(client.getPlayer(), psData.readByte(), psData.readShort());
     }
 }

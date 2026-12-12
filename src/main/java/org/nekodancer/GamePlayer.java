@@ -23,6 +23,7 @@ import org.nekodancer.utils.Utils;
 // Packets
 import org.nekodancer.packets.send.legacy.PacketSendPlayerBanScreenLogin;
 import org.nekodancer.packets.send.login.PacketSendPlayerIdentity;
+import org.nekodancer.packets.send.neko.PacketSendNekoSushiRewardDisplay;
 import org.nekodancer.packets.send.room.PacketSendRoomPasswordPopUp;
 
 public final class GamePlayer {
@@ -37,6 +38,7 @@ public final class GamePlayer {
     private final int playerId;
     private final boolean isGuest;
     private final long loginTime;
+    private long playerStartTimeMillis;
     private GameRoom playerRoom;
     private String roomName;
     private String lastRoomName;
@@ -49,6 +51,7 @@ public final class GamePlayer {
     public int positionX;
     public int positionY;
     public int silenceType;
+    public int lastSushiPrize;
     public boolean canSelectMusic;
     public boolean isDead;
     public boolean isMumuted;
@@ -454,6 +457,14 @@ public final class GamePlayer {
     }
 
     /**
+     * Sends the sushi prize.
+     * @param sushi The sushi amount.
+     */
+    public void sendSushiPrize(int sushi) {
+        this.broadcastPacket(new PacketSendNekoSushiRewardDisplay(true));
+    }
+
+    /**
      * Sets the player's community.
      * @param playerCommunity The player's community to set.
      */
@@ -467,5 +478,13 @@ public final class GamePlayer {
      */
     public void setPlayerRoom(GameRoom playerRoom) {
         this.playerRoom = playerRoom;
+    }
+
+    /**
+     * Sets the time when player is going to start in the game.
+     * @param playerStartTimeMillis The time when player is going to start.
+     */
+    public void setPlayerStartTimeMillis(long playerStartTimeMillis) {
+        this.playerStartTimeMillis = playerStartTimeMillis;
     }
 }

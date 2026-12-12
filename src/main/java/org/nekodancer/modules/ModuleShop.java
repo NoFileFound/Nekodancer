@@ -35,6 +35,16 @@ public final class ModuleShop extends ModuleServer {
     }
 
     /**
+     * Handles when the player equips a shop item.
+     * @param player The player's instance.
+     * @param itemCategory The item's category.
+     * @param itemId The item's id.
+     */
+    public void sendEquipItem(GamePlayer player, int itemCategory, int itemId) {
+
+    }
+
+    /**
      * Handles when the player purchases a regular shop item.
      * @param player The player's instance.
      * @param itemCategory The item's category.
@@ -84,6 +94,6 @@ public final class ModuleShop extends ModuleServer {
      * @param player The player's instance.
      */
     public void sendOpenShopWindow(GamePlayer player) {
-        player.broadcastPacket(new PacketSendNekoOpenShop(player.getPlayerData().shopSushi, player.getPlayerData().getShopItems(), shopItems, player.getPlayerData().getEquippedShopItems(), player.getPlayerData().currentCatFurId, shopCatSkins));
+        player.broadcastPacket(new PacketSendNekoOpenShop(player.getPlayerData().shopSushi, player.getPlayerData().getShopItems(), shopItems, player.getPlayerData().getEquippedShopItems(), player.getPlayerData().currentCatFurId, shopCatSkins, player.getPlayerData().getShopCatFurs()));
     }
 }

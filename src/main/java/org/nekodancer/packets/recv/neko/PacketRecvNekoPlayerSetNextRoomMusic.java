@@ -17,7 +17,7 @@ import org.nekodancer.packets.send.neko.PacketSendNekoPlayerPersonalMusicPlaylis
 
 @SuppressWarnings("unused")
 @PSPacket(id = PacketOpcodes.RECV_NEKO_PLAYER_SET_NEXT_ROOM_MUSIC)
-public class PacketRecvNekoPlayerSetNextRoomMusic extends PSReceivePacket<GameServer, NetSession, NetByteArray> {
+public final class PacketRecvNekoPlayerSetNextRoomMusic extends PSReceivePacket<GameServer, NetSession, NetByteArray> {
     @Override
     public void handle(GameServer gameServer, NetSession client, NetByteArray psHeader, NetByteArray psData) throws PSReceivePacketException {
         int musicId = psData.readInt();

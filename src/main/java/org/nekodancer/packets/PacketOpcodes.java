@@ -14,7 +14,6 @@ public final class PacketOpcodes {
     public static final int RECV_CHAT_COMMAND = 1562;
     public static final int SEND_ROOM_SERVER_TYPE = 1793;
     public static final int SEND_ROOM_TYPE = 1822;
-    public static final int SEND_NEKO_PLAYER_PROFILE = 2065;
     public static final int RECV_REPORT_PLAYER = 2073;
     public static final int RECV_ENTER_TRIBE_HOUSE = 4097;
     public static final int RECV_TRIBE_HOUSE_INVITATION_ANSWER = 4098;
@@ -88,7 +87,7 @@ public final class PacketOpcodes {
     public static final int SEND_TRIBULLE = 15363;
     public static final int SEND_TRIBULLE_SWITCH_PROTOCOL = 15364;
     public static final int SEND_NEKO_PLAYER_INITIALIZE = 26369;
-    public static final int RECV_NEKO_PLAYER_MUSIC_SCORE_UPDATE = 26370;
+    public static final int RECV_NEKO_PLAYER_DANCE_MOVE = 26370;
     public static final int SEND_NEKO_PLAYER_MUSIC_SCORE_UPDATE = 26370;
     public static final int SEND_NEKO_PLAYER_DANCE_MOVE = 26371;
     public static final int RECV_NEKO_PLAYER_MOVE = 26372;
@@ -103,6 +102,7 @@ public final class PacketOpcodes {
     public static final int SEND_NEKO_ROUND_RESULTS = 26388;
     public static final int SEND_NEKO_SUSHI_REWARD_DISPLAY = 26407;
     public static final int RECV_NEKO_PLAYER_ADD_MUSIC_TO_PERSONAL_MUSIC_PLAYLIST = 26398;
+    public static final int SEND_NEKO_MUSIC_JUDGMENT = 26408;
     public static final int RECV_NEKO_PLAYER_SET_NEXT_ROOM_MUSIC = 26415;
     public static final int RECV_NEKO_PLAYER_DELETE_MUSIC_FROM_PERSONAL_MUSIC_PLAYLIST = 26416;
     public static final int RECV_NEKO_PLAYER_PERSONAL_MUSIC_PLAYLIST = 26417;
@@ -110,9 +110,11 @@ public final class PacketOpcodes {
     public static final int SEND_NEKO_PLAYER_LIST = 26418;
     public static final int SEND_NEKO_NEW_PLAYER = 26419;
     public static final int SEND_NEKO_PLAYER_REMOVE = 26420;
+    public static final int SEND_NEKO_PLAYER_PROFILE = 26423;
     public static final int RECV_NEKO_OPEN_SHOP = 26428;
     public static final int SEND_NEKO_OPEN_SHOP = 26428;
     public static final int RECV_NEKO_SHOP_PURCHASE_ITEM = 26429;
+    public static final int RECV_NEKO_SHOP_EQUIP_ITEM = 26430;
     public static final int SEND_CAFE_BAD_REPUTATION_SCORE = 36875;
     public static final int RECV_CAFE_REPORT_POST = 38148;
     public static final int RECV_CAFE_OPEN_RULES = 38149;

@@ -21,8 +21,6 @@ public final class PacketRecvNekoPlayerMove extends PSReceivePacket<GameServer, 
         int posX = psData.readShort();
         int posY = psData.readShort();
         GamePlayer player = client.getPlayer();
-        if (player.getPlayerRoom().getIsCurrentlyPlay())
-            return;
 
         player.positionX = posX;
         player.positionY = posY;
